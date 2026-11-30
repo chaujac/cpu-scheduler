@@ -18,6 +18,8 @@ def load_file(path):
         if path.lower().endswith(".json"):
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)
+            if not isinstance(data, list):
+                raise ValueError("JSON root must be a list of process objects.")
             return [
                 (
                     d["pid"],

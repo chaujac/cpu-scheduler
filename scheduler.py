@@ -2,7 +2,7 @@
 
 from collections import deque
 from dataclasses import dataclass
-from models import Process, GanttSegment, validate_quantum
+from models import Process, GanttSegment, ValidationError, validate_quantum
 
 
 @dataclass
@@ -14,10 +14,26 @@ class ScheduleResult:
     total_span: int  # end time of the last segment (timeline starts at 0)
     idle_total: int
 
+    @property
+    def cpu_utilization(self) -> float:
+        """Percentage of total timeline span spent executing processes."""
+        if self.total_span <= 0:
+            return 0.0
+        return round((self.total_span - self.idle_total) / self.total_span * 100, 2)
+
 
 def _clone(processes):
     """Work on fresh copies so the caller's data is never changed."""
-    return [Process(p.pid, p.arrival_time, p.burst_time, p.input_index) for p in processes]
+    if not processes:
+        raise ValidationError("Add at least one process.")
+    cloned = []
+    for p in processes:
+        if p.arrival_time < 0:
+            raise ValidationError(f"Process '{p.pid}': Arrival time cannot be negative.")
+        if p.burst_time <= 0:
+            raise ValidationError(f"Process '{p.pid}': Burst time must be greater than 0.")
+        cloned.append(Process(p.pid, p.arrival_time, p.burst_time, p.input_index))
+    return cloned
 
 
 def _idle(segments, start, end):
@@ -112,9 +128,11 @@ def run_round_robin(processes, time_quantum) -> ScheduleResult:
 
 def verify_timeline(result: ScheduleResult) -> bool:
     """Conservation check: Total Span = sum(BT) + sum(IDLE), and segments are gapless from t=0."""
+    if not result.segments or not result.processes:
+        return False
     expected, ok = 0, True
     for s in result.segments:
-        ok &= s.start == expected  # each segment starts where the last one ended
+        ok &= s.start == expected and s.end > s.start  # contiguous & positive duration
         expected = s.end
     total_bt = sum(p.burst_time for p in result.processes)
-    return bool(ok and result.total_span == total_bt + result.idle_total)
+    return bool(ok and result.total_span == expected == total_bt + result.idle_total)

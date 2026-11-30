@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 
 class ValidationError(ValueError):
-    """Raised for any bad user input; the GUI shows its message in an error dialog."""
+    """Raised for any bad user input; shown in the HUD alert banner or CLI."""
 
 
 @dataclass
@@ -31,7 +31,7 @@ class GanttSegment:
     is_idle: bool = False
 
 
-_INT = re.compile(r"[+-]?\d+")  # strict whole-number pattern (rejects "2.5", "abc", "1e3", "")
+_INT = re.compile(r"[+-]?[0-9]+")  # strict ASCII integer pattern (rejects "2.5", "abc", "1e3", "")
 
 
 def parse_int(value, what: str) -> int:

@@ -1,90 +1,65 @@
-# CPU Scheduling Simulator
+# SYS.CORE // CPU Scheduling Simulator
 
-**CS 3104N Operating Systems: Final Term Project**
-University of San Carlos, **Group 9** (John Andrew Chua and Bab Amber Moday)
+**CS 3104N Operating Systems — Final Term Project**  
+University of San Carlos • **Group 9** (John Andrew Chua and Bab Amber Moday)
 
-A standalone desktop simulator for three CPU scheduling algorithms, written in pure Python.
-It uses only the standard library (`tkinter` for the GUI), so there is nothing to install.
+A standalone desktop CPU scheduling simulator written in pure Python (standard library + `tkinter` only — zero external dependencies), featuring a tactical **J.A.R.V.I.S.-style HUD** interface and an isolated, unit-tested scheduling engine.
 
-## Features
-
-- **Algorithms:** First-Come First-Served (non-preemptive), Shortest-Job-First (non-preemptive), Round Robin (preemptive)
-- Editable process table with add and remove rows
-- Load processes from **CSV** or **JSON** files, or use the built-in presets
-- Time Quantum input that is enabled only for Round Robin
-- Color-coded **Gantt chart** with timestamps and explicit **IDLE** blocks
-- Results table (PID, AT, BT, CT, TAT, WT) in original input order
-- Average Turnaround Time and Average Waiting Time cards (2 decimal places)
-- Timeline conservation check: `Total Span = sum(BT) + sum(IDLE)`
-- Clear error dialogs for invalid input (no crashes or hangs)
-
-## Requirements
-
-- Python 3.8 or newer
-- `tkinter` (bundled with the standard Python installers for Windows and macOS; on Debian/Ubuntu run `sudo apt install python3-tk`)
+---
 
 ## Usage
 
 ```bash
-python main.py          # launch the GUI
-python main.py --cli    # run the terminal self-test (no display needed)
+python main.py          # Launch the J.A.R.V.I.S. HUD GUI
+python main.py --cli    # Run automated terminal verification tests
+python main.py --test   # Alias for --cli
 ```
 
-## Project structure
+### Requirements
+- Python 3.10+ (tested on Python 3.14)
+- `tkinter` (included in standard Python installers on Windows/macOS; on Debian/Ubuntu install `python3-tk`)
+
+---
+
+## J.A.R.V.I.S. HUD Overview
+
+- **System Header & Telemetry Bar:** Displays `SYS.CORE // CPU SCHEDULER v2.6 — CS 3104N • GROUP 9`, live status badge (`READY`, `SIMULATING`, `VERIFIED`, `INPUT FAULT`), and live telemetry readouts (`PROTOCOL`, `UNITS`, `SPAN`, `CPU UTIL`).
+- **Process Queue Matrix:** Scrollable, editable process table (`PID`, `AT`, `BT`) with `+ ADD UNIT`, row delete `×`, `CLEAR`, CSV/JSON file import, and built-in preset buttons (including the Edge Case dataset).
+- **Protocol & Execution Panel:** Tactical selector cards for **FCFS**, **SJF**, and **Round Robin** with a dynamic **Time Quantum** dial (`−` / `+` / numeric entry, locked when FCFS or SJF is active), optional **Trace Animation** toggle, and `EXECUTE SIMULATION` trigger.
+- **Holographic Gantt Timeline:** Neon-framed process blocks, diagonal hazard-hatched `IDLE` segments, exact boundary tick timestamps, interactive hover tooltips (`[ PID | Start -> End | Dur ]`), and a live Timeline Conservation check (`Total Span = sum(BT) + sum(IDLE)`).
+- **Core Metrics & Telemetry Matrix:** Glowing KPI pods for **Average Turnaround Time**, **Average Waiting Time**, and **CPU Utilization %**, plus the styled results grid (`PID`, `AT`, `BT`, `CT`, `TAT`, `WT`) restored to original `input_index` order.
+- **Inline HUD Alert Banner:** Displays validation faults cleanly in a crimson inline banner (`[!] INPUT FAULT`) without blocking OS error popups.
+
+---
+
+## Project Structure
 
 | File | Responsibility |
 |---|---|
-| `main.py` | Entry point; GUI by default, `--cli` runs verification tests |
-| `models.py` | `Process`, `GanttSegment`, `ValidationError`, input validation helpers |
-| `scheduler.py` | `run_fcfs`, `run_sjf`, `run_round_robin`, metrics, `verify_timeline` |
-| `presets.py` | Built-in datasets (including the edge case) and CSV/JSON loading |
-| `gui.py` | tkinter interface and canvas Gantt chart |
-| `DEFENSE_CHEATSHEET.md` | Algorithm summary and hand-traced edge-case example |
+| `main.py` | Entry point: launches the HUD GUI by default, or runs verification suite with `--cli` / `--test` |
+| `models.py` | `Process`, `GanttSegment`, `ValidationError`, strict integer parsing & input validation |
+| `scheduler.py` | Pure scheduling engines (`run_fcfs`, `run_sjf`, `run_round_robin`), `ScheduleResult`, `verify_timeline` |
+| `presets.py` | Built-in datasets (`Edge Case`, `Sample A`, `Sample B`) and CSV/JSON loader |
+| `gui.py` | Pure `tkinter` J.A.R.V.I.S. HUD front end (`HudPanel`, `HudKpiPod`, `App`) |
+| `.gitignore` | Ignores `__pycache__/`, virtual environments, IDE folders, and build artifacts |
 
-Scheduling logic lives in `scheduler.py` and never imports `tkinter`, so it can be tested and explained separately from the UI.
+`scheduler.py` and `models.py` have zero `tkinter` imports so the scheduling math can be tested headlessly and audited independently from the UI.
 
-## Scheduling rules
+---
 
-| Algorithm | Selection rule | Tie-break |
-|---|---|---|
-| FCFS | Earliest arrival first | `input_index` |
-| SJF | Smallest burst among arrived, unfinished processes | arrival, then `input_index` |
-| RR | FIFO queue; each turn runs `min(TQ, remaining)` | arrival, then `input_index` |
+## Scheduling Engine & Oral Defense Notes
 
-- **Idle CPU:** if no process has arrived, the clock jumps to the next arrival and an `IDLE` segment is recorded.
-- **Round Robin queue rule:** after a time slice, newly arrived processes are enqueued *before* the preempted process rejoins the tail.
-- **Metrics:** `TAT = CT - AT` and `WT = TAT - BT`. `burst_time` is never modified; `remaining_time` counts down instead.
+### Core Rules & Mathematical Invariants
+1. **Immutable Burst Time:** `Process.burst_time` is never modified during simulation. Round Robin decrements `Process.remaining_time`, ensuring `TAT = CT - AT` and `WT = TAT - BT` always remain exact.
+2. **Explicit `IDLE` Gaps:** Both initial idle gaps (`t = 0` to earliest arrival) and mid-execution idle gaps emit explicit `GanttSegment("IDLE", start, end, is_idle=True)` blocks.
+3. **Deterministic Tie-Breaking:**
+   - **FCFS (non-preemptive):** `arrival_time` ascending → `input_index` ascending.
+   - **SJF (non-preemptive):** among arrived unfinished processes, `burst_time` ascending → `arrival_time` ascending → `input_index` ascending.
+   - **Round Robin (preemptive):** `collections.deque` FIFO ready queue; after a time slice completes, newly arrived processes (`arrival_time <= t`) are enqueued **before** the quantum-expired process is re-queued to the tail.
+4. **Input-Order Restoration & Conservation:** Results are sorted back by `input_index`, averages are rounded to 2 decimal places, and `verify_timeline()` confirms contiguous segments from `t = 0` with `total_span == sum(BT) + sum(IDLE)`.
+5. **Strict Input Validation:** Rejects empty process lists, blank or duplicate PIDs, negative arrival times, non-positive burst times, non-positive time quantum values, and non-integer/boolean inputs.
 
-## Input file formats
-
-**CSV** (header row optional):
-
-```csv
-pid,arrival,burst
-P1,0,5
-P2,1,3
-```
-
-**JSON:**
-
-```json
-[
-  {"pid": "P1", "arrival": 0, "burst": 5},
-  {"pid": "P2", "arrival": 1, "burst": 3}
-]
-```
-
-## Input validation
-
-The simulator rejects:
-
-- an empty process list
-- blank or duplicate PIDs
-- non-integer or negative arrival times
-- non-integer or zero/negative burst times
-- non-integer or zero/negative time quantum
-
-## Edge-case preset
+### Edge-Case Dataset Reference Trace
 
 | PID | AT | BT |
 |---|---|---|
@@ -93,12 +68,9 @@ The simulator rejects:
 | P3 | 12 | 4 |
 | P4 | 2 | 1 |
 
-Expected results (Round Robin with TQ = 2):
-
-| Algorithm | Avg TAT | Avg WT |
-|---|---|---|
-| FCFS | 3.50 | 1.00 |
-| SJF | 3.00 | 0.50 |
-| RR | 3.50 | 1.00 |
-
-See `DEFENSE_CHEATSHEET.md` for the full step-by-step traces.
+- **FCFS:** `[0-IDLE-2] [2-P2-5] [5-P4-6] [6-P1-8] [8-IDLE-12] [12-P3-16]`  
+  Avg TAT = **3.50** | Avg WT = **1.00** | CPU Util = **62.50%**
+- **SJF:** `[0-IDLE-2] [2-P4-3] [3-P2-6] [6-P1-8] [8-IDLE-12] [12-P3-16]`  
+  Avg TAT = **3.00** | Avg WT = **0.50** | CPU Util = **62.50%**
+- **Round Robin (TQ = 2):** `[0-IDLE-2] [2-P2-4] [4-P4-5] [5-P2-6] [6-P1-8] [8-IDLE-12] [12-P3-14] [14-P3-16]`  
+  Avg TAT = **3.50** | Avg WT = **1.00** | CPU Util = **62.50%**
