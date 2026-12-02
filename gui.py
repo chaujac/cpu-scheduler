@@ -6,7 +6,6 @@ from models import ValidationError, validate_processes, validate_quantum
 from presets import PRESETS, load_file
 from scheduler import run_fcfs, run_round_robin, run_sjf, verify_timeline
 
-<<<<<<< HEAD
 # ---------- Authentic Dark BIOS / UEFI Color Palette ----------
 BG_WINDOW = "#181A1F"       # classic dark BIOS slate
 BG_PANEL = "#1E2128"        # flat panel/box surface
@@ -166,26 +165,6 @@ def _make_bios_button(
         lambda _e: btn.configure(bg=bg_idle, fg=fg_idle) if btn["state"] != "disabled" else None,
     )
     return btn
-=======
-# Gantt block colors in process order: blue, green, orange first, then extras for P4+
-PALETTE = ["#3b9eff", "#5fd35f", "#f7a531", "#a78bfa", "#f472b6", "#22d3ee", "#facc15", "#fb7185"]
-
-# Dark purple theme
-BG = "#17132c"  # window background
-PANEL = "#211b3b"  # panels and cards
-FIELD = "#1a1531"  # text boxes and table cells
-BORDER = "#3a3263"  # thin outlines
-FG = "#f4f2fb"  # main text
-MUTED = "#b4add3"  # secondary text and column headers
-ACCENT = "#8b5cf6"  # violet buttons, focus and selection
-ACCENT_DARK = "#7c3aed"  # violet when hovered
-ACCENT_DEEP = "#6d28d9"  # violet when pressed
-HOVER = "#2c2350"  # outlined buttons when hovered
-SUMMARY = "#2d2257"  # average-time cards
-SUMMARY_EDGE = "#4b3b8f"  # average-time card outline
-IDLE = "#c9c8d1"  # idle Gantt block
-BLOCK_TEXT = "#14112a"  # text on Gantt blocks
->>>>>>> bb5e436ca0d8a3cd45c3c961bdc342de6c9e4254
 
 
 class App(tk.Tk):
@@ -199,131 +178,20 @@ class App(tk.Tk):
         self.entry_rows = []  # [(frame, pid_var, at_var, bt_var)]
         self.algo = tk.StringVar(value="FCFS")
         self.tq = tk.StringVar(value="2")
-<<<<<<< HEAD
         self.animate_var = tk.BooleanVar(value=True)
         self._anim_after_id = None
         self._last_result = None
         self._seg_meta = {}
         self._algo_buttons = {}
-=======
-        self._style()
-        self._build()
-        self.set_rows(PRESETS["Sample A"])
-        self._update_tq_state()
-        self._dark_title_bar()
 
-    # ---------- theme ----------
-    def _style(self):
-        s = ttk.Style(self)
-        s.theme_use("clam")  # the built-in ttk theme that accepts custom colors
-        s.configure(
-            ".",
-            background=PANEL,
-            foreground=FG,
-            bordercolor=BORDER,
-            lightcolor=PANEL,
-            darkcolor=PANEL,
-            troughcolor=BG,
-            focuscolor=ACCENT,
-            selectbackground=ACCENT,
-            selectforeground="#ffffff",
-            insertcolor=FG,
-        )
-        # Outlined violet buttons (Add Process, Load, presets, x)
-        s.configure(
-            "TButton",
-            background=PANEL,
-            foreground="#d9cdff",
-            bordercolor=ACCENT,
-            lightcolor=PANEL,
-            darkcolor=PANEL,
-        )
-        s.map(
-            "TButton",
-            background=[("pressed", SUMMARY), ("active", HOVER)],
-            lightcolor=[("pressed", SUMMARY), ("active", HOVER)],
-            darkcolor=[("pressed", SUMMARY), ("active", HOVER)],
-            foreground=[("active", "#ffffff")],
-        )
-        # Filled violet button (Run Simulation)
-        s.configure(
-            "Accent.TButton",
-            background=ACCENT,
-            foreground="#ffffff",
-            bordercolor=ACCENT,
-            lightcolor=ACCENT,
-            darkcolor=ACCENT,
-        )
-        s.map(
-            "Accent.TButton",
-            background=[("pressed", ACCENT_DEEP), ("active", ACCENT_DARK)],
-            lightcolor=[("pressed", ACCENT_DEEP), ("active", ACCENT_DARK)],
-            darkcolor=[("pressed", ACCENT_DEEP), ("active", ACCENT_DARK)],
-            bordercolor=[("pressed", ACCENT_DEEP), ("active", ACCENT_DARK)],
-        )
-        # Algorithm choices: empty dark circle, filled violet when selected
-        s.configure(
-            "TRadiobutton",
-            background=PANEL,
-            foreground=FG,
-            indicatorbackground=FIELD,
-            indicatorforeground="#ffffff",
-            upperbordercolor=MUTED,
-            lowerbordercolor=MUTED,
-        )
-        s.map(
-            "TRadiobutton",
-            background=[("active", PANEL)],
-            indicatorbackground=[("selected", ACCENT)],
-            upperbordercolor=[("selected", ACCENT)],
-            lowerbordercolor=[("selected", ACCENT)],
-        )
-        s.configure(
-            "TEntry",
-            fieldbackground=FIELD,
-            foreground=FG,
-            bordercolor=BORDER,
-            lightcolor=FIELD,
-            darkcolor=FIELD,
-            insertcolor=FG,
-        )
-        s.map(
-            "TEntry",
-            bordercolor=[("focus", ACCENT)],
-            lightcolor=[("focus", ACCENT)],
-            darkcolor=[("focus", ACCENT)],
-            fieldbackground=[("disabled", BG)],
-            foreground=[("disabled", "#6e6790")],
-        )
-        s.configure(
-            "Treeview",
-            background=FIELD,
-            fieldbackground=FIELD,
-            foreground=FG,
-            bordercolor=BORDER,
-            lightcolor=FIELD,
-            darkcolor=FIELD,
-        )
-        s.map("Treeview", background=[("selected", ACCENT)], foreground=[("selected", "#ffffff")])
-        s.configure(
-            "Treeview.Heading",
-            background=PANEL,
-            foreground=FG,
-            bordercolor=BORDER,
-            lightcolor=PANEL,
-            darkcolor=PANEL,
-        )
-        s.map("Treeview.Heading", background=[("pressed", SUMMARY), ("active", HOVER)])
-        s.configure(
-            "Horizontal.TScrollbar",
-            background=BORDER,
-            troughcolor=BG,
-            bordercolor=BG,
-            arrowcolor=MUTED,
-            lightcolor=BORDER,
-            darkcolor=BORDER,
-        )
-        s.map("Horizontal.TScrollbar", background=[("active", ACCENT)])
+        self._configure_ttk_styles()
+        self._build_layout()
+        self._bind_shortcuts()
+
+        self.set_rows(PRESETS["Edge Case"])
+        self._select_algo("FCFS")
+        self._dark_title_bar()
+        self.after(60, lambda: self.run(force_instant=True))
 
     def _dark_title_bar(self):  # Windows 10/11 only; other systems keep their own title bar
         try:
@@ -335,15 +203,6 @@ class App(tk.Tk):
             ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(on), ctypes.sizeof(on))
         except (AttributeError, OSError):
             pass
->>>>>>> bb5e436ca0d8a3cd45c3c961bdc342de6c9e4254
-
-        self._configure_ttk_styles()
-        self._build_layout()
-        self._bind_shortcuts()
-
-        self.set_rows(PRESETS["Edge Case"])
-        self._select_algo("FCFS")
-        self.after(60, lambda: self.run(force_instant=True))
 
     # ---------- ttk styling ----------
     def _configure_ttk_styles(self):
@@ -360,7 +219,6 @@ class App(tk.Tk):
             rowheight=27,
             font=(FONT_MONO, 10),
         )
-<<<<<<< HEAD
         style.configure(
             "Bios.Treeview.Heading",
             background=BG_HIGHLIGHT,
@@ -391,47 +249,6 @@ class App(tk.Tk):
         self.bind("<F5>", lambda _e: self._load_preset("Edge Case", PRESETS["Edge Case"], run_now=True))
         self.bind("<Return>", lambda _e: self.run())
         self.bind("<Escape>", lambda _e: self._clear_alert())
-=======
-        tk.Label(left, text="CS 3104N - Group 9", bg=PANEL, fg=MUTED).pack(
-            anchor="w", pady=(0, 10)
-        )
-
-        head = tk.Frame(left, bg=PANEL)
-        head.pack(fill="x")
-        for text in ("PID", "Arrival", "Burst"):
-            tk.Label(head, text=text, bg=PANEL, fg=MUTED, width=9, anchor="w").pack(side="left")
-        self.rows_frame = tk.Frame(left, bg=PANEL)
-        self.rows_frame.pack(fill="x")
-
-        bar = tk.Frame(left, bg=PANEL)
-        bar.pack(fill="x", pady=8)
-        ttk.Button(bar, text="+ Add Process", command=self.add_row).pack(side="left")
-        ttk.Button(bar, text="Load CSV/JSON", command=self.open_file).pack(side="left", padx=6)
-
-        tk.Label(left, text="Presets", bg=PANEL, fg=FG).pack(anchor="w", pady=(8, 2))
-        for name, rows in PRESETS.items():
-            ttk.Button(left, text=name, command=lambda r=rows: self.set_rows(r)).pack(
-                fill="x", pady=1
-            )
-
-        tk.Label(left, text="Algorithm", bg=PANEL, fg=FG).pack(anchor="w", pady=(12, 2))
-        for label, val in (("FCFS", "FCFS"), ("SJF", "SJF"), ("Round Robin", "RR")):
-            ttk.Radiobutton(
-                left,
-                text=label,
-                variable=self.algo,
-                value=val,
-                command=self._update_tq_state,
-            ).pack(anchor="w")
-        tqf = tk.Frame(left, bg=PANEL)
-        tqf.pack(anchor="w", pady=6)
-        tk.Label(tqf, text="Time quantum", bg=PANEL, fg=FG).pack(side="left")
-        self.tq_entry = ttk.Entry(tqf, textvariable=self.tq, width=6)
-        self.tq_entry.pack(side="left", padx=6)
-        ttk.Button(left, text="Run Simulation", command=self.run, style="Accent.TButton").pack(
-            fill="x", pady=10, ipady=6
-        )
->>>>>>> bb5e436ca0d8a3cd45c3c961bdc342de6c9e4254
 
     # ---------- main layout ----------
     def _build_layout(self):
@@ -465,7 +282,6 @@ class App(tk.Tk):
         self.header_frame = tk.Frame(
             self, bg=BG_PANEL, highlightbackground=BORDER_BOX, highlightthickness=1
         )
-<<<<<<< HEAD
         self.header_frame.pack(fill="x", padx=12, pady=(10, 4))
 
         left = tk.Frame(self.header_frame, bg=BG_PANEL)
@@ -484,25 +300,10 @@ class App(tk.Tk):
             fg=TEXT_MUTED,
             font=(FONT_MONO, 8),
         ).pack(anchor="w")
-=======
-        self.canvas = tk.Canvas(right, height=120, bg=PANEL, highlightthickness=0)
-        sx = ttk.Scrollbar(right, orient="horizontal", command=self.canvas.xview)
-        self.canvas.configure(xscrollcommand=sx.set)
-        self.canvas.pack(fill="x")
-        sx.pack(fill="x")
-
-        cards = tk.Frame(right, bg=BG)
-        cards.pack(fill="x", pady=10)
-        self.lbl_tat = self._card(cards, "Average Turnaround Time")
-        self.lbl_wt = self._card(cards, "Average Waiting Time")
-        self.lbl_chk = tk.Label(cards, text="", bg=BG, fg=MUTED)
-        self.lbl_chk.pack(side="left", padx=10)
->>>>>>> bb5e436ca0d8a3cd45c3c961bdc342de6c9e4254
 
         right = tk.Frame(self.header_frame, bg=BG_PANEL)
         right.pack(side="right", padx=12, pady=6)
 
-<<<<<<< HEAD
         self.chip_algo = self._header_readout(right, "ALGO", "FCFS")
         self.chip_procs = self._header_readout(right, "PROCS", "0")
         self.chip_span = self._header_readout(right, "SPAN", "--")
@@ -525,20 +326,6 @@ class App(tk.Tk):
         box.pack(side="left", padx=3)
         tk.Label(box, text=label, bg=BG_FIELD, fg=TEXT_DIM, font=(FONT_MONO, 7, "bold")).pack(anchor="w")
         lbl = tk.Label(box, text=value, bg=BG_FIELD, fg=TEXT_PRIMARY, font=(FONT_MONO, 9, "bold"))
-=======
-    def _card(self, parent, title):
-        f = tk.Frame(
-            parent,
-            bg=SUMMARY,
-            padx=14,
-            pady=8,
-            highlightthickness=1,
-            highlightbackground=SUMMARY_EDGE,
-        )
-        f.pack(side="left", padx=(0, 10))
-        tk.Label(f, text=title, bg=SUMMARY, fg="#d4cbf7").pack(anchor="w")
-        lbl = tk.Label(f, text="-", bg=SUMMARY, fg="#ffffff", font=("Segoe UI", 18, "bold"))
->>>>>>> bb5e436ca0d8a3cd45c3c961bdc342de6c9e4254
         lbl.pack(anchor="w")
         return lbl
 
@@ -1121,7 +908,6 @@ class App(tk.Tk):
             self._seg_meta[seg_tag] = (s.label, s.start, s.end, s.is_idle)
 
             if s.is_idle:
-<<<<<<< HEAD
                 c.create_rectangle(
                     xa, y0, xb, y1, fill=BG_WINDOW, outline=BORDER_MUTED, width=1, dash=(3, 2), tags=("seg", seg_tag)
                 )
@@ -1204,21 +990,3 @@ class App(tk.Tk):
     def _on_gantt_resize(self, _event=None):
         if self._last_result is not None and self._anim_after_id is None:
             self._render_gantt(self._last_result, len(self._last_result.segments))
-=======
-                c.create_rectangle(xa, y0, xb, y0 + h, fill=IDLE, outline=PANEL, width=2)
-                c.create_text((xa + xb) / 2, y0 + h / 2, text="IDLE", fill=BLOCK_TEXT)
-            else:
-                c.create_rectangle(xa, y0, xb, y0 + h, fill=color[s.label], outline=PANEL, width=2)
-                c.create_text(
-                    (xa + xb) / 2,
-                    y0 + h / 2,
-                    text=s.label,
-                    fill=BLOCK_TEXT,
-                    font=("Segoe UI", 10, "bold"),
-                )
-            c.create_text(xa, y0 + h + 14, text=str(s.start), fill=FG)  # start timestamp
-        c.create_text(
-            x0 + res.total_span * unit, y0 + h + 14, text=str(res.total_span), fill=FG
-        )  # final end
-        c.configure(scrollregion=(0, 0, x0 * 2 + res.total_span * unit, 100))
->>>>>>> bb5e436ca0d8a3cd45c3c961bdc342de6c9e4254
